@@ -3,7 +3,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const username = 'explysm';
     const apiUrl = `https://api.github.com/users/${username}/repos?sort=updated&per_page=100`;
 
-    // Language colors mapping (simplified)
     const languageColors = {
         'JavaScript': '#f1e05a',
         'TypeScript': '#2b7489',
@@ -16,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
         'Rust': '#dea584',
         'Go': '#00ADD8',
         'Shell': '#89e051',
-        // Add more as needed or fetch from a source if necessary
     };
 
     fetch(apiUrl)
@@ -29,7 +27,6 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(repos => {
             container.innerHTML = '';
             
-            // Sort by updated_at desc just in case API didn't perfectly sort it
             repos.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
 
             repos.forEach(repo => {
@@ -38,12 +35,20 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         })
         .catch(error => {
-            container.innerHTML = `<div class="error">Failed to load repositories: ${error.message}</div>`;
+            container.innerHTML = `
+                <div class="error">
+                    <span class="material-symbols-outlined" style="font-size: 3rem">error</span>
+                    <p class="body-large">Failed to load repositories: ${error.message}</p>
+                    <md-filled-button onclick="location.reload()">Retry</md-filled-button>
+                </div>
+            `;
         });
 
     function createRepoCard(repo) {
-        const div = document.createElement('div');
-        div.className = 'repo-card';
+        const card = document.createElement('md-outlined-card');
+        card.className = 'repo-card';
+        // Make the entire card a link
+        card.onclick = () => window.open(repo.html_url, '_blank');
 
         const langColor = languageColors[repo.language] || '#ccc';
         const updatedDate = new Date(repo.updated_at).toLocaleDateString('en-US', {
@@ -52,48 +57,49 @@ document.addEventListener('DOMContentLoaded', () => {
             day: 'numeric'
         });
 
-        // Topics HTML
         let topicsHtml = '';
         if (repo.topics && repo.topics.length > 0) {
             topicsHtml = `<div class="repo-topics">
-                ${repo.topics.map(topic => `<span class="topic-tag">${topic}</span>`).join('')}
+                ${repo.topics.map(topic => `<span class="topic-tag label-medium">${topic}</span>`).join('')}
             </div>`;
         }
 
-        // Language HTML
         let languageHtml = '';
         if (repo.language) {
             languageHtml = `
                 <div class="meta-item">
                     <span class="language-color" style="background-color: ${langColor}"></span>
-                    <span>${repo.language}</span>
+                    <span class="label-medium">${repo.language}</span>
                 </div>
             `;
         }
 
-        div.innerHTML = `
-            <div class="repo-header">
-                <a href="${repo.html_url}" class="repo-name" target="_blank">${repo.name}</a>
-                <span class="repo-visibility">${repo.visibility || 'public'}</span>
+        card.innerHTML = `
+            <div class="card-content">
+                <div class="repo-header">
+                    <span class="repo-name title-large">${repo.name}</span>
+                    <span class="repo-visibility label-medium">${repo.visibility || 'public'}</span>
+                </div>
+                <p class="repo-description body-medium">${repo.description || 'No description provided.'}</p>
+                <div class="repo-meta">
+                    ${languageHtml}
+                    <div class="meta-item">
+                        <span class="material-symbols-outlined">star</span>
+                        <span class="label-medium">${repo.stargazers_count}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="material-symbols-outlined">account_tree</span>
+                        <span class="label-medium">${repo.forks_count}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="material-symbols-outlined">history</span>
+                        <span class="label-medium">Updated ${updatedDate}</span>
+                    </div>
+                </div>
+                ${topicsHtml}
             </div>
-            <p class="repo-description">${repo.description || 'No description provided.'}</p>
-            <div class="repo-meta">
-                ${languageHtml}
-                <div class="meta-item">
-                    <span>★</span>
-                    <span>${repo.stargazers_count}</span>
-                </div>
-                <div class="meta-item">
-                    <span>⑂</span>
-                    <span>${repo.forks_count}</span>
-                </div>
-                <div class="meta-item">
-                    <span>Updated ${updatedDate}</span>
-                </div>
-            </div>
-            ${topicsHtml}
         `;
 
-        return div;
+        return card;
     }
 });
